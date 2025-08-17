@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image Upload - Animated</title>
+    <link rel="stylesheet" href="index.css">
+</head>
+<body>
+    <div class="background-animation">
+        <div class="floating-shape shape-1"></div>
+        <div class="floating-shape shape-2"></div>
+        <div class="floating-shape shape-3"></div>
+        <div class="floating-shape shape-4"></div>
+    </div>
+
+    <div class="upload-container">
+        <div class="header-animation">
+            <h1 class="glitch-text" data-text="Image Upload">Image Upload</h1>
+            <div class="subtitle">Drop your images with style</div>
+        </div>
+        
+        <form id="uploadForm" enctype="multipart/form-data">
+            <div class="file-upload-wrapper">
+                <input type="file" name="image" id="fileInput" accept="image/*" required>
+                <label for="fileInput" class="file-upload-label">
+                    <div class="upload-icon">
+                        <svg width="50" height="50" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="7 10 12 15 17 10"></polyline>
+                            <line x1="12" y1="15" x2="12" y2="3"></line>
+                        </svg>
+                    </div>
+                    <span class="upload-text">Choose your image</span>
+                    <span class="file-name"></span>
+                </label>
+            </div>
+            
+            <button type="submit" class="upload-btn">
+                <span class="btn-text">Upload Image</span>
+                <div class="btn-loader">
+                    <div class="spinner"></div>
+                </div>
+            </button>
+        </form>
+        
+        <div id="message" class="message-container"></div>
+        
+        <div class="preview-container" id="previewContainer">
+            <div class="preview-image" id="previewImage"></div>
+        </div>
+    </div>
+
+    <div class="particles" id="particles"></div>
+
+    <script>
+        // File input animation
+        const fileInput = document.getElementById('fileInput');
+        const fileLabel = document.querySelector('.file-upload-label');
+        const fileName = document.querySelector('.file-name');
+        
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                fileName.textContent = file.name;
+                fileLabel.classList.add('has-file');
+                
+                // Preview image
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const previewContainer = document.getElementById('previewContainer');
+                    const previewImage = document.getElementById('previewImage');
+                    previewImage.style.backgroundImage = `url(${e.target.result})`;
+                    previewContainer.classList.add('show');
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // Form submission with animations
+        document.getElementById('uploadForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const formData = new FormData();
+            const fileInput = document.querySelector('input[type="file"]');
+            formData.append('image', fileInput.files[0]);
+
+            const button = document.querySelector('.upload-btn');
+            const btnText = document.querySelector('.btn-text');
+            const btnLoader = document.querySelector('.btn-loader');
+            
+            // Show loading state
+            button.classList.add('loading');
+            btnText.style.opacity = '0';
+            
+            try {
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+                
+                // Hide loading state
+                button.classList.remove('loading');
+                btnText.style.opacity = '1';
+                
+                if (response.ok) {
+                    showSuccessMessage(result.message, result.filename);
+                    createSuccessParticles();
+                } else {
+                    showErrorMessage(result.error);
+                }
+            } catch (error) {
+                button.classList.remove('loading');
+                btnText.style.opacity = '1';
+                showErrorMessage(error.message);
+            }
+        });
+
+        function showSuccessMessage(message, filename) {
+            const messageContainer = document.getElementById('message');
+            messageContainer.innerHTML = `
+                <div class="success-message">
+                    <div class="success-icon">✓</div>
+                    <div>
+                        <strong>${message}</strong>
+                        <br><small>File: ${filename}</small>
+                    </div>
+                </div>
+            `;
+            messageContainer.classList.add('show');
+        }
+
+        function showErrorMessage(error) {
+            const messageContainer = document.getElementById('message');
+            messageContainer.innerHTML = `
+                <div class="error-message">
+                    <div class="error-icon">✗</div>
+                    <div>
+                        <strong>Error:</strong> ${error}
+                    </div>
+                </div>
+            `;
+            messageContainer.classList.add('show');
+        }
+
+        function createSuccessParticles() {
+            const particlesContainer = document.getElementById('particles');
+            for (let i = 0; i < 20; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'success-particle';
+                particle.style.left = Math.random() * 100 + 'vw';
+                particle.style.animationDelay = Math.random() * 2 + 's';
+                particlesContainer.appendChild(particle);
+                
+                setTimeout(() => particle.remove(), 3000);
+            }
+        }
+
+        // Background particles on load
+        window.addEventListener('load', () => {
+            const particlesContainer = document.getElementById('particles');
+            for (let i = 0; i < 50; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'bg-particle';
+                particle.style.left = Math.random() * 100 + 'vw';
+                particle.style.animationDelay = Math.random() * 20 + 's';
+                particle.style.animationDuration = (Math.random() * 20 + 10) + 's';
+                particlesContainer.appendChild(particle);
+            }
+        });
+    </script>
+</body>
+</html>
